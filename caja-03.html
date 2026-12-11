@@ -1,0 +1,65 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Caja 03 · Inventario DCP</title><style>
+:root{--bg:#f4f8fc;--surf:#ffffff;--ink:#0b2545;--mut:#4f6580;--line:#d3dfec;--acc:#8fd694;--brand:#0b2545;--onbrand:#ffffff;--warn-bg:#fef3c7;--warn:#8a4b08}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#071426;--surf:#0e2441;--ink:#eaf2fb;--mut:#9db3cc;--line:#20406a;--brand:#0e2441;--warn-bg:#3a2e0a;--warn:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#071426;--surf:#0e2441;--ink:#eaf2fb;--mut:#9db3cc;--line:#20406a;--brand:#0e2441;--warn-bg:#3a2e0a;--warn:#fbbf24;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-inline:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:10}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--brand);color:var(--onbrand);border-bottom:4px solid var(--acc)}
+header .wrap{display:flex;gap:12px;align-items:center;padding-block:16px}
+.logo{background:var(--acc);color:#0b2545;font-weight:800;border-radius:10px;width:46px;height:46px;display:grid;place-items:center;flex:none}
+h1{margin:0;font-size:1.4rem;line-height:1.2;color:#fff}
+header p{margin:0;font-size:.85rem;color:#c5d6ea}
+main{padding-block:16px 32px}
+.meta{color:var(--mut);font-size:.9rem;margin:0 0 12px}
+h2{font-size:1rem;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--acc);text-wrap:balance}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:6px}
+.row b{font-weight:600;overflow-wrap:anywhere}
+.d{color:var(--mut);font-size:.88rem;grid-column:1}
+.q{grid-row:1/span 2;grid-column:2;text-align:right;font-size:1.4rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.q small{display:block;font-size:.75rem;font-weight:400;color:var(--mut);margin-top:2px}
+.st{grid-column:1/-1;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:4px 8px;font-size:.85rem;white-space:pre-line}
+.foot{margin-top:24px;color:var(--mut);font-size:.82rem}
+
+.stp{display:flex;align-items:center;gap:6px;grid-column:1/-1;margin-top:4px}
+.stp button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font-size:1.2rem;font-weight:700}
+.stp output{min-width:2ch;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.stp span{color:var(--mut);font-size:.85rem}
+.panel{position:sticky;bottom:0;background:var(--surf);border-top:4px solid var(--acc);padding:12px max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+.panel .in{max-width:720px;margin:0 auto;display:grid;gap:8px}
+.panel input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0;width:100%}
+.panel .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.go{font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;border-bottom:3px solid var(--acc)}
+.go[disabled]{opacity:.5}.sel{color:var(--mut);font-size:.88rem}.err{color:#b00020;font-size:.88rem;min-height:1.2em}
+:root[data-theme=dark] .err,.err{}
+</style></head><body>
+<header><div class="wrap"><div class="logo">DCP</div><div><h1>Caja 03</h1><p>Diseño &amp; Construcción de Proyectos</p></div></div></header>
+<main class="wrap"><p class="meta" id="meta">Cargando inventario…</p><div id="list"></div><p class="foot">Las cantidades pueden haber cambiado desde la última actualización. El retiro queda registrado cuando el encargado confirma tu solicitud.</p></main>
+<div class="panel"><div class="in"><div class="sel" id="sel"></div><div class="two"><input id="n" placeholder="Nombre completo" autocomplete="name" aria-label="Nombre completo"><input id="k" placeholder="Código personal" aria-label="Código personal" autocomplete="off"></div><div class="err" id="err" role="alert"></div><button class="go" id="go" type="button" disabled>Enviar solicitud por WhatsApp</button></div></div>
+<script>
+var NUM="50375685525",CAJA="Caja 03",rows=[],$=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function render(d){
+  var items=(d.cajas&&d.cajas[CAJA])||[],cats={},tot=0,h="";
+  items.forEach(function(i){(cats[i.cat||"Otros"]=cats[i.cat||"Otros"]||[]).push(i);tot+=(+i.qty||0)});
+  Object.keys(cats).sort().forEach(function(c){h+="<h2>"+esc(c)+"</h2>";cats[c].sort(function(a,b){return a.name<b.name?-1:1}).forEach(function(i){
+    var has=i.qty!=null&&i.qty>0,det=[i.marca||"Marca pendiente",i.color].filter(Boolean).join(" · ");
+    h+='<div class="row" data-id="'+esc(i.id)+'" data-max="'+(has?i.qty:0)+'" data-name="'+esc(i.name)+'"><b>'+esc(i.name)+'</b><div class="d">'+esc(det)+(i.note?" · "+esc(i.note):"")+'</div><div class="q">'+(i.qty==null?"?":esc(i.qty))+'<small>'+(i.qty==null?"cantidad pendiente":esc(i.unit))+'</small></div>'+(i.cond?'<div class="st">'+esc(i.cond)+'</div>':"")+(has?'<div class="stp"><button type="button" data-d="-1" aria-label="Quitar uno de '+esc(i.name)+'">−</button><output>0</output><button type="button" data-d="1" aria-label="Agregar uno de '+esc(i.name)+'">+</button><span>a llevar</span></div>':"")+"</div>"})});
+  $("list").innerHTML=h||"<p>No hay artículos en esta caja.</p>";
+  rows=[].slice.call(document.querySelectorAll(".row[data-id]"));
+  var f=d.updated?new Date(d.updated).toLocaleString("es",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+  $("meta").textContent=items.length+" artículos · "+tot+" unidades contadas"+(f?" · Inventario al "+f:"");upd()}
+function cur(){return rows.filter(function(r){var o=r.querySelector("output");return o&&+o.textContent>0})}
+function upd(){var c=cur(),n=$("n").value.trim(),k=$("k").value.trim();$("sel").textContent=c.length?c.length+" artículo(s) seleccionados":"Marca con + lo que vas a llevar.";$("go").disabled=!(c.length&&n.length>=5&&n.indexOf(" ")>0&&k.length>=4);$("err").textContent=""}
+document.addEventListener("click",function(ev){var b=ev.target.closest(".stp button");if(!b)return;var r=b.closest(".row"),o=r.querySelector("output"),v=+o.textContent+(+b.dataset.d);v=Math.max(0,Math.min(+r.dataset.max,v));o.textContent=v;upd()});
+["n","k"].forEach(function(i){$(i).addEventListener("input",upd)});
+$("go").addEventListener("click",function(){
+  var n=$("n").value.trim(),k=$("k").value.trim(),c=cur();
+  if(!c.length||n.length<5||n.indexOf(" ")<0||k.length<4){$("err").textContent="Escribe tu nombre completo, tu código personal y elige al menos un artículo.";return}
+  var l=c.map(function(r){return[r.dataset.id,+r.querySelector("output").textContent]});
+  var j=JSON.stringify({n:n,k:k,b:CAJA,l:l,t:Date.now()}),u=new TextEncoder().encode(j),s="";u.forEach(function(x){s+=String.fromCharCode(x)});
+  var code=btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  var txt="Solicitud de retiro DCP\n"+CAJA+"\nNombre: "+n+"\nCódigo: "+k+"\n"+c.map(function(r){return"- "+r.querySelector("output").textContent+" × "+r.dataset.name}).join("\n")+"\n\nDCP-RETIRO:"+code;
+  location.href="https://wa.me/"+NUM+"?text="+encodeURIComponent(txt)});
+fetch("inventario.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(render).catch(function(){$("meta").textContent="No se pudo cargar el inventario. Intenta de nuevo en unos minutos."});
+</script></body></html>
